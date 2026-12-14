@@ -27,10 +27,14 @@ def unit_args(args):
 
 
 def write(unit, text):
+    """Writes a unit; returns whether it changed."""
     path = unit_path(unit)
+    if path.exists() and path.read_text() == text:
+        return False
     info(f"Writing {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
+    return True
 
 
 def remove(*units):

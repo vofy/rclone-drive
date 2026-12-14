@@ -36,7 +36,7 @@ def setup(s):
     ]
     # ExecStartPost pre-loads the folder tree through the socket, so folders don't each take
     # a second or two to open the first time after boot.
-    systemd.write(s.stream_unit, f"""\
+    changed = systemd.write(s.stream_unit, f"""\
 [Unit]
 Description={s.name} stream mount ({s.src} -> {s.local_dir})
 Wants=network-online.target
@@ -57,8 +57,10 @@ WantedBy=default.target
 """)
     systemd.reload()
     systemd.systemctl("enable", s.stream_unit, quiet=False)
-    systemd.systemctl("restart", s.stream_unit)
-    time.sleep(2)
+    # A restart unmounts the folder under open files, so only when the unit changed.
+    if changed or not systemd.systemctl("is-active", s.stream_unit):
+        systemd.systemctl("restart", s.stream_unit)
+        time.sleep(2)
     if not systemd.systemctl("is-active", "--quiet", s.stream_unit):
         die(f"Mount failed: journalctl --user -u {s.stream_unit}")
 
