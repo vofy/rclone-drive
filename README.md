@@ -10,12 +10,14 @@ Google Drive or OneDrive on Linux with rclone, in one of two modes:
 For Google Drive, first create your own Google client ID, see [below](#own-google-client-id-do-this-for-google-drive). Then run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/vofy/rclone-drive/main/rclone-drive | bash
+curl -fsSL https://raw.githubusercontent.com/vofy/rclone-drive/main/install.sh | bash
 ```
 
-It asks for each setting; press Enter to accept the `[default]`. It shows a summary, asks you to confirm, then opens a browser to sign in. Rerun it any time to change settings. Run it once per service to use both. From a clone of this repo, run `./rclone-drive` instead.
+This installs the `rclone-drive` command (with [uv](https://docs.astral.sh/uv/) if you have it, otherwise with pipx) and starts it. Later, just run `rclone-drive`; rerunning the line above also updates it.
 
-Settings can also be passed as options (after `bash -s --` when piped):
+It asks for each setting; press Enter to accept the `[default]`. It shows a summary, asks you to confirm, then opens a browser to sign in. Rerun it any time to change settings. Run it once per service to use both.
+
+Settings can also be passed as options, e.g. `rclone-drive --mode mirror` (after `bash -s --` when piped):
 
 | Option | Default |
 |---|---|
@@ -63,7 +65,7 @@ When you sign in, Google shows an "unverified app" screen. Click **Advanced → 
 On a computer with a browser and rclone, run `rclone authorize drive "CLIENT_ID" "CLIENT_SECRET"` (or `rclone authorize onedrive`). Pass the JSON it prints to rclone-drive:
 
 ```bash
-./rclone-drive --token '{"access_token":...}'
+rclone-drive --token '{"access_token":...}'
 ```
 
 For stream mode, also keep your services running after logout: `sudo loginctl enable-linger $USER`.
@@ -79,10 +81,10 @@ KDE shows the icon as is. GNOME needs the [AppIndicator extension](https://exten
 Each setup has a name, shown when it's set up: `gdrive` or `onedrive` unless you picked one with `--name`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/vofy/rclone-drive/main/rclone-drive | bash -s -- --uninstall gdrive
+rclone-drive --uninstall gdrive
 ```
 
-Without a name, rclone-drive lists the setups and asks which one to remove. It then asks whether to delete the local data (the local folder, cache and logs); the default and `-y` keep it. In mirror mode it syncs once more before deleting, and keeps everything if that sync fails. The account stays either way; remove it with `rclone config delete gdrive`.
+Without a name, rclone-drive lists the setups and asks which one to remove. It then asks whether to delete the local data (the local folder, cache and logs); the default and `-y` keep it. In mirror mode it syncs once more before deleting, and keeps everything if that sync fails. The account stays either way; remove it with `rclone config delete gdrive`. To remove rclone-drive itself after that: `uv tool uninstall rclone-drive` (or `pipx uninstall rclone-drive`).
 
 Then remove the app's access: [Google](https://myaccount.google.com/permissions), [Microsoft personal](https://account.live.com/consent/Manage), [Microsoft work/school](https://myapps.microsoft.com).
 
@@ -132,3 +134,28 @@ On Windows, in an admin terminal:
 ```
 reg add "HKLM\System\CurrentControlSet\Control\TimeZoneInformation" /v RealTimeIsUniversal /t REG_DWORD /d 1 /f
 ```
+
+## Development
+
+A Python package (`src/` layout) without dependencies; the status icon also needs PyGObject from the system (`python3-gobject`).
+
+```
+src/rclone_drive/
+  cli.py          the rclone-drive command
+  configure.py    setting up a drive: questions, then stream or mirror
+  stream.py       stream mode: the rclone mount service
+  mirror.py       mirror mode: the rclone bisync service and timer
+  icon.py         installing the status icon of a stream setup
+  uninstall.py    removing a setup
+  rclone.py       installing rclone, remotes, the mount's remote control socket
+  systemd.py      user units and systemctl
+  tray/           the status icon (rclone-drive tray): status.py reads the mount, app.py shows it
+tests/
+```
+
+```bash
+uv run pytest                 # tests
+uv run rclone-drive --help    # run from the checkout
+uv tool install --force .     # install the checkout as the rclone-drive command
+```
+

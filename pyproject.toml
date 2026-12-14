@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rclone-drive"
+version = "0.2.0"
+description = "Google Drive and OneDrive on Linux with rclone: a mounted folder with an upload status icon, or a two-way offline mirror"
+readme = "README.md"
+requires-python = ">=3.10"
+# The status icon also needs PyGObject from the system (python3-gobject); rclone-drive installs it.
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/vofy/rclone-drive"
+
+[project.scripts]
+rclone-drive = "rclone_drive.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
