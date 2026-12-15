@@ -1,4 +1,4 @@
-"""The upload status icon: whether a stream mount has uploaded everything.
+"""The transfer status icon: what a stream mount still has to upload and download.
 
 It reads the mount's remote control socket (status.py) and shows a StatusNotifierItem with a
 menu (app.py), which KDE shows by itself and GNOME with the AppIndicator extension. Needs
@@ -13,7 +13,7 @@ import argparse
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="rclone-drive tray",
-                                description="Top-bar icon showing the uploads of an rclone stream mount.")
+                                description="Top-bar icon showing the uploads and downloads of an rclone stream mount.")
     p.add_argument("--socket", required=True, help="the mount's remote control socket (--rc-addr unix://PATH)")
     p.add_argument("--name", default="Cloud drive", help="name shown in the menu")
     p.add_argument("--dir", help="the mounted folder, for 'Open'")

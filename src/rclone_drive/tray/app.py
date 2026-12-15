@@ -14,7 +14,7 @@ POLL_SECONDS = 2
 # Standard icon names, so every icon theme has them.
 ICONS = {
     "done": "weather-overcast-symbolic",  # a cloud: everything is uploaded
-    "busy": "view-refresh-symbolic",  # uploading
+    "busy": "view-refresh-symbolic",  # uploading or downloading
     "error": "dialog-warning-symbolic",  # uploads failing, or the cache disk is full
     "down": "network-offline-symbolic",  # the mount isn't running
 }

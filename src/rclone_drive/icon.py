@@ -1,4 +1,4 @@
-"""Installing and removing the upload status icon of a stream setup.
+"""Installing and removing the transfer status icon of a stream setup.
 
 The icon is `rclone-drive tray` (the rclone_drive.tray package), run by the system's python3,
 which has PyGObject, in a unit that runs while you're logged in to the desktop.
@@ -43,7 +43,7 @@ def setup(s):
     sock = socket_in_unit(s.remote)
     systemd.write(s.tray_unit, f"""\
 [Unit]
-Description={s.name} upload status in the top bar
+Description={s.name} transfer status in the top bar
 PartOf=graphical-session.target
 After=graphical-session.target
 {MARKER}

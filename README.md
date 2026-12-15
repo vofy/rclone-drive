@@ -2,7 +2,7 @@
 
 Google Drive or OneDrive on Linux with rclone, in one of two modes:
 
-- **stream** (default): the drive appears as a folder (`~/GoogleDrive`, `~/OneDrive`). Files download when opened and stay cached. An icon in the top bar shows whether your changes are uploaded.
+- **stream** (default): the drive appears as a folder (`~/GoogleDrive`, `~/OneDrive`). Files download when opened and stay cached. An icon in the top bar shows what is still uploading and downloading.
 - **mirror**: a full local copy that works offline, synced both ways every 5 minutes.
 
 ## Setup
@@ -26,7 +26,7 @@ Settings can also be passed as options, e.g. `rclone-drive --mode mirror` (after
 | `--path DIR` | `~/GoogleDrive` / `~/OneDrive` |
 | `--remote-path PATH` (sync one folder only) | `/` (whole drive) |
 | `--cache-size SIZE` (stream) | `20G` |
-| `--no-tray` (stream: no [upload status icon](#upload-status-icon-stream)) | icon on |
+| `--no-tray` (stream: no [transfer status icon](#transfer-status-icon-stream)) | icon on |
 | `--interval TIME` (mirror) | `5min` |
 | `--client-id ID --client-secret S` | required for Google Drive |
 | `--token JSON` | for machines without a browser, see below |
@@ -70,9 +70,9 @@ rclone-drive --token '{"access_token":...}'
 
 For stream mode, also keep your services running after logout: `sudo loginctl enable-linger $USER`.
 
-### Upload status icon (stream)
+### Transfer status icon (stream)
 
-In stream mode, saved changes upload in the background after a few seconds. An icon in the top bar shows how far along that is: a cloud when everything is uploaded, circling arrows with the number of files while uploading, and a warning sign when uploads fail. Its menu lists the files still to upload (click one to show it in the file manager) and opens the drive folder and the log.
+In stream mode, saved changes upload in the background after a few seconds. Files you open that aren't cached yet download first. An icon in the top bar shows both: a cloud when nothing is transferring, circling arrows with the number of files to upload and to download (`↑2 ↓1`) while busy, and a warning sign when uploads fail. Its menu lists the files still to transfer with their progress (click one to show it in the file manager) and opens the drive folder and the log.
 
 KDE shows the icon as is. GNOME needs the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/); rclone-drive installs and turns it on. If it asks you to, log out and back in, then turn it on in the Extensions app.
 
@@ -97,7 +97,7 @@ The commands use the setup named `gdrive`; replace it with yours (e.g. `onedrive
 systemctl --user status rclone-gdrive            # is it mounted?
 systemctl --user restart rclone-gdrive           # remount
 tail -f ~/.cache/rclone/gdrive-mount.log
-systemctl --user status rclone-gdrive-tray       # the upload status icon
+systemctl --user status rclone-gdrive-tray       # the transfer status icon
 rclone rc --unix-socket $XDG_RUNTIME_DIR/rclone-gdrive.sock vfs/queue   # files still to upload
 
 # mirror

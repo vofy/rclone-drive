@@ -42,7 +42,7 @@ def stats(queued=0, uploading=0, errors=0, full=False):
 
 
 def test_done(mount):
-    mount.answers = {"vfs/stats": stats()}
+    mount.answers = {"vfs/stats": stats(), "core/stats": {"transferring": None}}
     status = read_status(mount.path)
     assert (status.state, status.summary, status.count, status.files) == ("done", "All files are uploaded", "", [])
 
@@ -63,10 +63,10 @@ def test_uploading_lists_files_with_progress(mount):
     status = read_status(mount.path)
     assert status.state == "busy"
     assert status.summary == "Uploading 14 files, 815.8 MB left"
-    assert status.count == "14"
+    assert status.count == "↑14 ↓0"
     labels = [label for label, _ in status.files]
-    assert labels[:3] == ["movie.mp4 — 10% · 12.5 MB/s", "report_final.pdf — 45% · 3.2 MB/s",
-                          "IMG_0001.jpg — waiting"]
+    assert labels[:3] == ["↑ movie.mp4 — 10% · 12.5 MB/s", "↑ report_final.pdf — 45% · 3.2 MB/s",
+                          "↑ IMG_0001.jpg — waiting"]
     assert len(labels) == 10 and status.more == 4
     assert status.files[1][1] == "docs/report_final.pdf"
 
@@ -79,11 +79,47 @@ def test_failed_upload(mount):
     }
     status = read_status(mount.path)
     assert (status.state, status.summary) == ("error", "1 upload failed, retrying")
-    assert status.files == [("notes.txt — failed 3×, retrying", "notes.txt")]
+    assert status.files == [("↑ notes.txt — failed 3×, retrying", "notes.txt")]
+
+
+def test_downloading(mount):
+    mount.answers = {
+        "vfs/stats": stats(),
+        "core/stats": {"transferring": [
+            {"name": "videos/talk.mp4", "size": 36_000_000, "bytes": 9_000_000, "percentage": 25,
+             "speed": 4_000_000, "srcFs": "gdrive{0aDLy}:"},
+        ]},
+    }
+    status = read_status(mount.path)
+    assert (status.state, status.count) == ("busy", "↑0 ↓1")
+    assert status.summary == "Downloading 1 file, 27.0 MB left"
+    assert status.files == [("↓ talk.mp4 — 25% · 4.0 MB/s", "videos/talk.mp4")]
+
+
+def test_uploading_and_downloading(mount):
+    mount.answers = {
+        "vfs/stats": stats(queued=1, uploading=1),
+        "vfs/queue": {"queue": [
+            {"name": "new.odt", "size": 2_000_000, "uploading": True},
+            {"name": "draft.odt", "size": 1_000_000, "uploading": False},
+        ]},
+        "core/stats": {"transferring": [
+            {"name": "new.odt", "size": 2_000_000, "bytes": 1_000_000, "percentage": 50, "speed": 1000,
+             "srcFs": "/home/u/.cache/rclone/vfs/gdrive", "dstFs": "gdrive:"},
+            {"name": "big.iso", "size": 5_000_000_000, "bytes": 0, "percentage": 0, "speed": 0,
+             "srcFs": "gdrive:"},
+            {"name": "pic.jpg", "size": 3_000_000, "bytes": 1_000_000, "percentage": 33, "speed": 0,
+             "srcFs": "gdrive:"},
+        ]},
+    }
+    status = read_status(mount.path)
+    assert (status.uploads, status.downloads, status.count) == (2, 2, "↑2 ↓2")
+    assert status.summary == "Uploading 2 files, 2.0 MB left · Downloading 2 files, 5.0 GB left"
+    assert [label[0] for label, _ in status.files] == ["↑", "↑", "↓", "↓"]
 
 
 def test_full_cache(mount):
-    mount.answers = {"vfs/stats": stats(full=True)}
+    mount.answers = {"vfs/stats": stats(full=True), "core/stats": {}}
     assert read_status(mount.path).state == "error"
 
 

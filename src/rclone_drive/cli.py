@@ -13,14 +13,14 @@ def parser():
     p = argparse.ArgumentParser(
         prog="rclone-drive",
         description="Set up Google Drive or OneDrive with rclone. Anything not given is asked for.",
-        epilog="rclone-drive tray --help: the upload status icon, which stream setups run by themselves.",
+        epilog="rclone-drive tray --help: the transfer status icon, which stream setups run by themselves.",
     )
     p.add_argument("--provider", choices=["gdrive", "onedrive"], help="cloud service (default: gdrive)")
     p.add_argument("--mode", choices=["stream", "mirror"], help="sync mode (default: stream)")
     p.add_argument("--path", metavar="DIR", help="local folder (default: ~/GoogleDrive or ~/OneDrive)")
     p.add_argument("--remote-path", metavar="PATH", help="only this folder of the drive (default: whole drive)")
     p.add_argument("--cache-size", metavar="SIZE", help=f"stream: max local cache (default: {CACHE_SIZE_DEFAULT})")
-    p.add_argument("--no-tray", action="store_true", help="stream: no upload status icon in the top bar")
+    p.add_argument("--no-tray", action="store_true", help="stream: no transfer status icon in the top bar")
     p.add_argument("--interval", metavar="TIME", help=f"mirror: time between syncs (default: {INTERVAL_DEFAULT})")
     p.add_argument("--client-id", metavar="ID",
                    help=f"your own OAuth client ID, required for Google Drive: {paths.CLIENT_ID_DOC}")
