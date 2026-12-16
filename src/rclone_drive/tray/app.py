@@ -27,6 +27,8 @@ class Tray:
         self.status = Status("down", "Starting")
         self.revision = 1
         self.menu = []  # (id, properties, action)
+        self.ids = {}  # menu item key -> id; ids are never reused, see build_menu
+        self.last_id = 0
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 
         item = Gio.DBusNodeInfo.new_for_xml(ITEM_XML).interfaces[0]
@@ -66,7 +68,14 @@ class Tray:
     def build_menu(self):
         s, items = self.status, []
 
-        def add(label=None, action=None, separator=False):
+        # Each item keeps its own id for good. The GNOME extension updates an existing id in
+        # place without changing its type, so a reused id leaves a stale item behind.
+        def add(label=None, action=None, separator=False, key=None):
+            key = key or ("separator" if separator else label)
+            if key not in self.ids:
+                self.last_id += 1
+                self.ids[key] = self.last_id
+            item_id = self.ids[key]
             if separator:
                 props = {"type": GLib.Variant("s", "separator")}
             else:
@@ -74,13 +83,13 @@ class Tray:
                     "label": GLib.Variant("s", label.replace("_", "__")),  # _ marks a mnemonic
                     "enabled": GLib.Variant("b", action is not None),
                 }
-            items.append((len(items) + 1, props, action))
+            items.append((item_id, props, action))
 
-        add(f"{self.name}: {s.summary}")
+        add(f"{self.name}: {s.summary}", key="summary")
         for label, path in s.files:
-            add(label, (lambda p=path: self.show_file(p)) if self.args.dir else None)
+            add(label, (lambda p=path: self.show_file(p)) if self.args.dir else None, key=("file", path))
         if s.more:
-            add(f"and {s.more} more")
+            add(f"and {s.more} more", key="more")
         add(separator=True)
         if self.args.dir:
             add(f"Open {self.name}", lambda: self.open(self.args.dir))
@@ -89,6 +98,8 @@ class Tray:
         if s.state == "down" and self.args.unit:
             add(f"Start {self.name}", self.start)
 
+        current = {i for i, _props, _action in items}
+        self.ids = {k: i for k, i in self.ids.items() if i in current}  # forget finished transfers
         self.menu = items
         self.revision += 1
         self.emit("/MenuBar", "com.canonical.dbusmenu", "LayoutUpdated", GLib.Variant("(ui)", (self.revision, 0)))
