@@ -64,7 +64,7 @@ def test_uploading_lists_files_with_progress(mount):
     status = read_status(mount.path)
     assert status.state == "busy"
     assert status.summary == "Uploading 14 files, 815.8 MB left"
-    assert status.count == "↑14 ↓0"
+    assert status.count == "↑14"
     labels = [label for label, _ in status.files]
     assert labels[:3] == ["↑ movie.mp4 — 10% · 12.5 MB/s", "↑ report_final.pdf — 45% · 3.2 MB/s",
                           "↑ IMG_0001.jpg — waiting"]
@@ -92,7 +92,7 @@ def test_downloading(mount):
         ]},
     }
     status = read_status(mount.path)
-    assert (status.state, status.count) == ("busy", "↑0 ↓1")
+    assert (status.state, status.count) == ("busy", "↓1")
     assert status.summary == "Downloading 1 file, 27.0 MB left"
     assert status.files == [("↓ talk.mp4 — 25% · 4.0 MB/s", "videos/talk.mp4")]
 
@@ -144,14 +144,14 @@ def test_finished_moves_stay_shown_for_a_while(mount, monkeypatch):
     monkeypatch.setattr(status_module.time, "monotonic", lambda: clock[0])
     monitor = Monitor(mount.path)
     mount.answers = {"vfs/stats": stats(queued=1), "vfs/queue": {"queue": []}, "core/stats": {"renames": 5}}
-    assert monitor.read().count == "↑1 ↓0"  # the first read only learns the counter
+    assert monitor.read().count == "↑1"  # the first read only learns the counter
     mount.answers["core/stats"] = {"renames": 7}
     clock[0] += 2
     status = monitor.read()
-    assert (status.count, status.moves) == ("↑1 ↓0 ⟳2", 2)
+    assert (status.count, status.moves) == ("↑1 ⟳2", 2)
     assert status.summary == "Uploading 1 file · Moved 2 items"
     clock[0] += status_module.MOVE_HOLD
-    assert monitor.read().count == "↑1 ↓0"
+    assert monitor.read().count == "↑1"
 
 
 def test_restarted_mount_resets_the_counter(mount):

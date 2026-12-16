@@ -129,9 +129,9 @@ def _status(socket_path, recent_moves):
     elif moved:
         parts.append(f"Moved {plural(moved, 'item')}")
     summary = " · ".join(parts) or "All files are uploaded"
-    labels = [f"{UP}{pending} {DOWN_ARROW}{len(downloads)}"] if pending or downloads else []
-    labels += [f"{MOVE}{moves}"] if moves else []
-    return Status(state, summary, " ".join(labels), files, more, pending, len(downloads), moves)
+    # Only what is running, like "↑3" or "↓1 ⟳2".
+    count = " ".join(f"{arrow}{n}" for arrow, n in ((UP, pending), (DOWN_ARROW, len(downloads)), (MOVE, moves)) if n)
+    return Status(state, summary, count, files, more, pending, len(downloads), moves)
 
 
 def _progress(transfer):

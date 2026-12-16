@@ -72,7 +72,7 @@ For stream mode, also keep your services running after logout: `sudo loginctl en
 
 ### Transfer status icon (stream)
 
-In stream mode, saved changes upload in the background after a few seconds. Files you open that aren't cached yet download first. An icon in the top bar shows both: a cloud when nothing is transferring, circling arrows while busy, with the number of files to upload and to download (`↑2 ↓1`) and of files and folders being moved or renamed on the drive (`⟳1`; a move takes a moment, so it stays shown for a few seconds), and a warning sign when uploads fail. Its menu lists the files still to transfer with their progress (click one to show it in the file manager) and opens the drive folder and the log.
+In stream mode, saved changes upload in the background after a few seconds. Files you open that aren't cached yet download first. An icon in the top bar shows what is going on: a cloud when nothing is transferring, circling arrows while busy, with the number of files uploading (`↑2`), downloading (`↓1`) and being moved or renamed on the drive (`⟳1`), each shown only while it happens (a move takes a moment, so it stays shown for a few seconds), and a warning sign when uploads fail. Its menu lists the files still to transfer with their progress (click one to show it in the file manager) and opens the drive folder and the log.
 
 KDE shows the icon as is. GNOME needs the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/); rclone-drive installs and turns it on. If it asks you to, log out and back in, then turn it on in the Extensions app.
 
