@@ -80,6 +80,7 @@ def test_failed_upload(mount):
     }
     status = read_status(mount.path)
     assert (status.state, status.summary) == ("error", "1 upload failed, retrying")
+    assert status.count == "⚠ ↑1"
     assert status.files == [("↑ notes.txt — failed 3×, retrying", "notes.txt")]
 
 
@@ -121,11 +122,12 @@ def test_uploading_and_downloading(mount):
 
 def test_full_cache(mount):
     mount.answers = {"vfs/stats": stats(full=True), "core/stats": {}}
-    assert read_status(mount.path).state == "error"
+    assert (read_status(mount.path).state, read_status(mount.path).count) == ("error", "⚠")
 
 
 def test_not_running(tmp_path):
     assert read_status(tmp_path / "missing.sock") == DOWN
+    assert DOWN.count == "off"
 
 
 def test_human():

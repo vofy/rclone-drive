@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from ..rclone import RC_ERRORS, rc
 
 MAX_FILES = 10  # files listed in the menu, the rest are counted
-UP, DOWN_ARROW, MOVE = "↑", "↓", "⟳"
+UP, DOWN_ARROW, MOVE, WARNING = "↑", "↓", "⟳", "⚠"
 MOVE_HOLD = 6  # seconds a finished move stays shown; most take well under one poll
 
 
@@ -18,7 +18,7 @@ MOVE_HOLD = 6  # seconds a finished move stays shown; most take well under one p
 class Status:
     state: str  # done, busy, error or down
     summary: str
-    count: str = ""  # shown next to the icon, like "↑3 ↓1 ⟳2"
+    count: str = ""  # shown next to the icon, like "↑3 ↓1 ⟳2", "⚠ ↑1" or "off"
     files: list = field(default_factory=list)  # (menu label, path inside the drive)
     more: int = 0  # transfers that aren't listed
     uploads: int = 0
@@ -26,7 +26,7 @@ class Status:
     moves: int = 0
 
 
-DOWN = Status("down", "Not running")
+DOWN = Status("down", "Not running", "off")
 
 
 def human(size):
@@ -131,6 +131,8 @@ def _status(socket_path, recent_moves):
     summary = " · ".join(parts) or "All files are uploaded"
     # Only what is running, like "↑3" or "↓1 ⟳2".
     count = " ".join(f"{arrow}{n}" for arrow, n in ((UP, pending), (DOWN_ARROW, len(downloads)), (MOVE, moves)) if n)
+    if state == "error":
+        count = f"{WARNING} {count}".strip()
     return Status(state, summary, count, files, more, pending, len(downloads), moves)
 
 

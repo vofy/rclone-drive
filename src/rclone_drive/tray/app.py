@@ -11,13 +11,9 @@ from .status import Monitor, Status
 
 POLL_SECONDS = 2
 
-# Standard icon names, so every icon theme has them.
-ICONS = {
-    "done": "weather-overcast-symbolic",  # a cloud: everything is uploaded
-    "busy": "view-refresh-symbolic",  # uploading, downloading or moving
-    "error": "dialog-warning-symbolic",  # uploads failing, or the cache disk is full
-    "down": "network-offline-symbolic",  # the mount isn't running
-}
+# Always a cloud (a standard icon name, so every icon theme has it); the label next to it
+# tells what is going on.
+ICON = "weather-overcast-symbolic"
 
 
 class Tray:
@@ -55,11 +51,8 @@ class Tray:
     def poll(self):
         status = self.monitor.read()
         if status != self.status:
-            changed_icon = status.state != self.status.state
             self.status = status
             self.build_menu()
-            if changed_icon:
-                self.emit("/StatusNotifierItem", "org.kde.StatusNotifierItem", "NewIcon")
             self.emit("/StatusNotifierItem", "org.kde.StatusNotifierItem", "NewToolTip")
             self.emit("/StatusNotifierItem", "org.kde.StatusNotifierItem", "XAyatanaNewLabel",
                       GLib.Variant("(ss)", (status.count, "")))
@@ -151,7 +144,7 @@ class Tray:
         invocation.return_value(None)  # the menu does everything
 
     def on_item_property(self, _bus, _sender, _path, _interface, name):
-        icon = ICONS[self.status.state]
+        icon = ICON
         return {
             "Category": GLib.Variant("s", "ApplicationStatus"),
             "Id": GLib.Variant("s", "rclone-" + self.name.lower().replace(" ", "-")),
