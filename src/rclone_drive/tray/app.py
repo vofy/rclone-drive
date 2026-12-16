@@ -7,14 +7,14 @@ import subprocess
 from gi.repository import Gio, GLib
 
 from .interfaces import ITEM_XML, MENU_XML
-from .status import Status, read_status
+from .status import Monitor, Status
 
 POLL_SECONDS = 2
 
 # Standard icon names, so every icon theme has them.
 ICONS = {
     "done": "weather-overcast-symbolic",  # a cloud: everything is uploaded
-    "busy": "view-refresh-symbolic",  # uploading or downloading
+    "busy": "view-refresh-symbolic",  # uploading, downloading or moving
     "error": "dialog-warning-symbolic",  # uploads failing, or the cache disk is full
     "down": "network-offline-symbolic",  # the mount isn't running
 }
@@ -25,6 +25,7 @@ class Tray:
         self.args = args
         self.name = args.name
         self.status = Status("down", "Starting")
+        self.monitor = Monitor(args.socket)
         self.revision = 1
         self.menu = []  # (id, properties, action)
         self.ids = {}  # menu item key -> id; ids are never reused, see build_menu
@@ -52,7 +53,7 @@ class Tray:
 
     # ------------------------------------------------------------ status
     def poll(self):
-        status = read_status(self.args.socket)
+        status = self.monitor.read()
         if status != self.status:
             changed_icon = status.state != self.status.state
             self.status = status

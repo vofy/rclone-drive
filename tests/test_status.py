@@ -5,7 +5,8 @@ from http.server import BaseHTTPRequestHandler
 
 import pytest
 
-from rclone_drive.tray.status import DOWN, human, read_status
+from rclone_drive.tray import status as status_module
+from rclone_drive.tray.status import DOWN, Monitor, human, read_status
 
 
 @pytest.fixture
@@ -129,3 +130,33 @@ def test_not_running(tmp_path):
 
 def test_human():
     assert [human(n) for n in (999, 1000, 3_200_000, 5e12)] == ["999 B", "1.0 kB", "3.2 MB", "5.0 TB"]
+
+
+def test_moving(mount):
+    mount.answers = {"vfs/stats": stats(), "core/stats": {"checking": ["photos/old/a.jpg"], "renames": 3}}
+    status = read_status(mount.path)
+    assert (status.state, status.count, status.summary) == ("busy", "⟳1", "Moving 1 item")
+    assert status.files == [("⟳ a.jpg — moving", "photos/old/a.jpg")]
+
+
+def test_finished_moves_stay_shown_for_a_while(mount, monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(status_module.time, "monotonic", lambda: clock[0])
+    monitor = Monitor(mount.path)
+    mount.answers = {"vfs/stats": stats(queued=1), "vfs/queue": {"queue": []}, "core/stats": {"renames": 5}}
+    assert monitor.read().count == "↑1 ↓0"  # the first read only learns the counter
+    mount.answers["core/stats"] = {"renames": 7}
+    clock[0] += 2
+    status = monitor.read()
+    assert (status.count, status.moves) == ("↑1 ↓0 ⟳2", 2)
+    assert status.summary == "Uploading 1 file · Moved 2 items"
+    clock[0] += status_module.MOVE_HOLD
+    assert monitor.read().count == "↑1 ↓0"
+
+
+def test_restarted_mount_resets_the_counter(mount):
+    monitor = Monitor(mount.path)
+    mount.answers = {"vfs/stats": stats(), "core/stats": {"renames": 9}}
+    monitor.read()
+    mount.answers["core/stats"] = {"renames": 0}
+    assert monitor.read().state == "done"
